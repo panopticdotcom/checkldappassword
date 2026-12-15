@@ -1,5 +1,9 @@
 checkldappassword: changes, newest first
 
+20261215 release: publishes only the package each target built; a test
+         package (0.0.0~ci for Debian 12) committed by mistake in
+         dist/ is removed, after 1.0.0 published it alongside the real
+         packages
 20261215 version: checkldappassword 1.0.0
 20261215 docs: README.md and INSTALL.md published on GitHub Pages
 20261215 packaging: .rpm packages for EL9, EL10 and Fedora 45 and .deb
