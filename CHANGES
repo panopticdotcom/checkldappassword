@@ -1,5 +1,8 @@
 checkldappassword: changes, newest first
 
+20261215 code: accepts any UTF-8 user name of 1 to 256 bytes, escaping
+         it into the DN, instead of only A-Z a-z 0-9 . _ - (from
+         panopticdotcom/qmail pull request #16)
 20261215 tests: build and test on its own, on AlmaLinux 9 and 10,
          Fedora 45, Debian 12 and 13, and Ubuntu 24.04 and 26.04
 20261215 moved here from panopticdotcom/qmail (pull request #14)

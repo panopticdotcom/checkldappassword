@@ -82,9 +82,11 @@ How it guards the password
   with an empty password is an "unauthenticated" bind, which many
   LDAP servers accept as an anonymous login, so passing it on would
   let anyone in.
-- User names are 1 to 64 of A-Z a-z 0-9 . _ -, starting with a letter
-  or digit.  None of these is special in a DN, so no user name can
-  change which entry is checked.
+- Any user name SMTP AUTH can carry works: 1 to 256 bytes of valid
+  UTF-8.  It goes into `LDAP_USER_DN` as an RFC 4514 attribute value
+  with every byte that isn't a letter or digit written as `\XX`, so the
+  server reads back exactly the name given and no name can change
+  which entry is checked.
 - `ldap://` always upgrades with StartTLS, and fails if the server
   can't, unless `LDAP_INSECURE_NO_TLS=1`.  Certificates and host names
   are always verified, with TLS 1.2 or later.
@@ -120,11 +122,18 @@ Testing
 builds checkldappassword on one of the systems in `tools/targets`, in
 a container, and runs `tests/ldap-test.sh` against it: a
 throwaway OpenLDAP server (Debian's slapd) with a test user, a test
-CA and a server certificate, and some 35 checks covering the right
-and wrong passwords, empty passwords, unusable user names, TLS
-required and verified, unreachable servers, bad settings, a setuid
-copy and misuse.  It needs podman and openssl.  CI runs it on every
-system in `tools/targets`.
+CA and a server certificate, and some 40 checks covering the right
+and wrong passwords, empty passwords, unusable user names, a user
+whose name has every DN-special character, a space, an @ and a
+non-ASCII letter, TLS required and verified, unreachable servers, bad
+settings, a setuid copy and misuse.  It needs podman and openssl.  CI
+runs it on every system in `tools/targets`.
+
+    make check
+
+builds and runs `tests/unit/names.c`, which checks the UTF-8
+validation (including overlong forms, surrogates and cut-off
+sequences) and the escaping directly.
 
 
 Questions
@@ -153,8 +162,9 @@ Can it replace checkpassword for qmail-pop3d?
 
 Can users log in with their email address?
 
-- Only if the directory entry matches it: with
-  `LDAP_USER_DN=uid=%u,...`, the user name must be the uid.  It doesn't
+- Only if the directory entry has that exact value: with
+  `LDAP_USER_DN=uid=%u,...`, a login as `user@example.com` checks the
+  entry whose uid is `user@example.com`, not `user`.  It doesn't
   search the directory for the user, because that needs either an
   anonymous search or a search account.
 
