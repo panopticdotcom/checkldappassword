@@ -11,6 +11,7 @@ no daemon and is not setuid.  The LDAP server checks the password
 itself.
 
     https://github.com/panopticdotcom/checkldappassword
+    https://panopticdotcom.github.io/checkldappassword/
 
 
 How it works

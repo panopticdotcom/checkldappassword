@@ -1,0 +1,49 @@
+# Publish README.md (as the front page) and INSTALL.md to GitHub Pages,
+# https://panopticdotcom.github.io/checkldappassword/, whenever they
+# change on main.  Only those two files and pages/ go into the site.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md, INSTALL.md, 'pages/**', .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stage the site's files
+        run: |
+          mkdir site-src
+          cp -R pages/. site-src/
+          cp README.md site-src/
+          if [ -f INSTALL.md ]; then cp INSTALL.md site-src/; fi
+      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
+        with:
+          source: site-src
+          destination: _site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,13 @@
+# GitHub Pages for checkldappassword: README.md becomes the front page
+# and INSTALL.md the install page.  .github/workflows/pages.yml copies
+# them next to this file and builds the site with Jekyll.
+title: checkldappassword
+description: Check a password by binding to LDAP as the user
+baseurl: /checkldappassword
+url: https://panopticdotcom.github.io
+markdown: kramdown
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
