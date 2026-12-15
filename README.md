@@ -1,0 +1,174 @@
+checkldappassword
+=================
+
+checkldappassword checks a user's password against an LDAP directory
+by binding to LDAP as that user.  It follows D. J. Bernstein's
+checkpassword interface, so it works with programs written for
+checkpassword, such as qmail-smtpd with an SMTP AUTH patch.
+
+It needs no privileged LDAP account, never sees a password hash, runs
+no daemon and is not setuid.  The LDAP server checks the password
+itself.
+
+    https://github.com/panopticdotcom/checkldappassword
+
+
+How it works
+------------
+
+The program that calls it (for example qmail-smtpd) runs
+
+    checkldappassword prog [arg ...]
+
+and writes `user\0password\0timestamp\0`, at most 512 bytes, to its
+file descriptor 3 (https://cr.yp.to/checkpwd/interface.html).
+checkldappassword puts the user name into `LDAP_USER_DN` and tries an
+LDAP simple bind with that DN and the password.  If the server
+accepts it, checkldappassword runs `prog`.  Otherwise it exits:
+
+    1     the password was refused (wrong password, unknown user,
+          empty password, unusable user name)
+    2     misuse (no prog, or malformed input)
+    111   a temporary failure: the server couldn't be reached, TLS
+          failed, or the settings are wrong
+
+
+Settings
+--------
+
+All settings come from the environment:
+
+    LDAP_URI              ldaps://host[:port], ldap://host[:port] or
+                          ldapi://socket  (required)
+    LDAP_USER_DN          the user's DN, with %u where the user name
+                          goes, e.g. uid=%u,ou=People,dc=example,dc=com
+                          (required)
+    LDAP_CA_FILE          CA certificates to trust; default: the
+                          system's trust store
+    LDAP_TIMEOUT          seconds to wait for the server, 1 to 300;
+                          default 10
+    LDAP_INSECURE_NO_TLS  1 to use ldap:// without StartTLS, sending
+                          the password in clear text
+
+OpenLDAP's own `ldap.conf` files and `LDAP*` variables (such as
+`LDAPTLS_REQCERT`) are ignored, so only the settings above apply.
+
+
+Using it with qmail-smtpd
+-------------------------
+
+With an SMTP AUTH patch, qmail-smtpd takes the checkpassword program
+and the program it should run as arguments.  Keep the settings in an
+envdir, for example `/var/qmail/control/ldap/`, with one file per
+variable:
+
+    /var/qmail/control/ldap/LDAP_URI:      ldaps://ldap.example.com
+    /var/qmail/control/ldap/LDAP_USER_DN:  uid=%u,ou=People,dc=example,dc=com
+
+and in qmail-smtpd's run script:
+
+    exec envdir /var/qmail/control/ldap \
+      tcpserver ... qmail-smtpd mail.example.com \
+        /usr/bin/checkldappassword /bin/true
+
+The settings hold no secrets: checkldappassword has no LDAP password
+of its own.
+
+
+How it guards the password
+--------------------------
+
+- An empty password is refused before contacting the server.  A DN
+  with an empty password is an "unauthenticated" bind, which many
+  LDAP servers accept as an anonymous login, so passing it on would
+  let anyone in.
+- User names are 1 to 64 of A-Z a-z 0-9 . _ -, starting with a letter
+  or digit.  None of these is special in a DN, so no user name can
+  change which entry is checked.
+- `ldap://` always upgrades with StartTLS, and fails if the server
+  can't, unless `LDAP_INSECURE_NO_TLS=1`.  Certificates and host names
+  are always verified, with TLS 1.2 or later.
+- It refuses to run setuid or setgid.  Its settings come from the
+  environment, so a setuid copy could be pointed at a fake server.
+- It doesn't switch to the user's uid, gid or home directory, as
+  djb's checkpassword does.  It runs the next program as whoever ran
+  it.  SMTP AUTH only needs the exit status.
+- The password is wiped from memory before the next program runs, and
+  on every exit.
+
+
+Building from source
+--------------------
+
+You need a C compiler, make, and OpenLDAP's client library and
+headers (`openldap-devel` on Fedora, RHEL and its rebuilds;
+`libldap-dev` on Debian and Ubuntu).
+
+    make
+    make install                   # /usr/local/bin/checkldappassword
+    make install PREFIX=/usr       # /usr/bin/checkldappassword
+
+`make install` honours `DESTDIR`.  The source is
+`src/checkldappassword.c`.
+
+
+Testing
+-------
+
+    sh tests/ci.sh el9
+
+builds checkldappassword on one of the systems in `tools/targets`, in
+a container, and runs `tests/ldap-test.sh` against it: a
+throwaway OpenLDAP server (Debian's slapd) with a test user, a test
+CA and a server certificate, and some 35 checks covering the right
+and wrong passwords, empty passwords, unusable user names, TLS
+required and verified, unreachable servers, bad settings, a setuid
+copy and misuse.  It needs podman and openssl.  CI runs it on every
+system in `tools/targets`.
+
+
+Questions
+---------
+
+Why not let nslcd or sssd make LDAP users look local, and use djb's
+checkpassword?
+
+- sssd never hands out password hashes, so checkpassword can't check
+  them.  nslcd can, but only by binding with an account that can read
+  every user's password hash, which then has to live on the mail
+  server.  Binding as the user needs neither.
+
+Why does it refuse an empty password, when the server would say no?
+
+- Many servers don't say no.  An LDAP bind with a DN and an empty
+  password is an "unauthenticated" bind, which servers such as
+  OpenLDAP (with `allow bind_anon_dn`) treat as a successful anonymous
+  login.  The tests confirm the test server does exactly that.
+
+Can it replace checkpassword for qmail-pop3d?
+
+- No.  qmail-pop3d needs checkpassword to switch to the user's account
+  and home directory, which needs root.  checkldappassword
+  deliberately never runs as root.
+
+Can users log in with their email address?
+
+- Only if the directory entry matches it: with
+  `LDAP_USER_DN=uid=%u,...`, the user name must be the uid.  It doesn't
+  search the directory for the user, because that needs either an
+  anonymous search or a search account.
+
+Does it work with servers other than OpenLDAP?
+
+- It should work with any LDAPv3 server that supports simple binds:
+  OpenLDAP, 389 Directory Server, Active Directory and others.  The
+  tests use OpenLDAP.
+
+
+License
+-------
+
+Dedicated to the public domain under CC0 1.0 Universal (`LICENSE`),
+in the spirit of D. J. Bernstein's own checkpassword.  checkldappassword
+was first written for panoptic qmail
+(https://github.com/panopticdotcom/qmail).

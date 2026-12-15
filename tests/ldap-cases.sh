@@ -1,7 +1,8 @@
 #!/bin/sh
-# Cases for tests/checkldappassword.sh; runs as qmaild in a container
-# sharing the test LDAP server's network.
-cl=/var/qmail/bin/checkldappassword
+# The checks themselves.  tests/ldap-test.sh copies this into a test
+# container and runs it there, as an unprivileged user, sharing the
+# test LDAP server's network.
+cl=/usr/bin/checkldappassword
 good='correct horse battery staple'
 fail=0
 check() { if [ "$1" = "$2" ]; then echo "  ok: $3"; else echo "  WRONG: $3 (got $1, want $2)"; fail=1; fi; }
