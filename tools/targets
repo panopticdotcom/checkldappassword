@@ -1,0 +1,10 @@
+# Systems checkldappassword is built, tested and packaged for, one per
+# line: a short name, then the container image it is built in, pinned
+# by digest.  el* and fc* get .rpm packages; deb* and ubuntu* get .deb.
+el9         docker.io/library/almalinux:9.9-20261116@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
+el10        docker.io/library/almalinux:10.3-20261116@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
+fc45        docker.io/library/fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+deb12       docker.io/library/debian:bookworm-20261123-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+deb13       docker.io/library/debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+ubuntu24.04 docker.io/library/ubuntu:noble-20261110.1@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+ubuntu26.04 docker.io/library/ubuntu:resolute-20261105.1@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db

@@ -1,0 +1,11 @@
+#!/bin/sh
+# tools/image TARGET: print TARGET's image from tools/targets.
+# tools/image --json: print the target names as a JSON list (for CI).
+dir=$(dirname "$0")
+if [ "$1" = --json ]; then
+  awk '!/^#/ && NF { printf "%s\"%s\"", n++ ? "," : "[", $1 } END { print "]" }' "$dir/targets"
+  exit 0
+fi
+image=$(awk -v t="$1" '!/^#/ && $1 == t { print $2 }' "$dir/targets")
+[ -n "$image" ] || { echo "tools/image: unknown target: $1" >&2; exit 2; }
+echo "$image"

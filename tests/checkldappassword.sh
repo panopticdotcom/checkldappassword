@@ -1,22 +1,23 @@
 #!/bin/sh
 # Test checkldappassword against a throwaway OpenLDAP server
-# (tests/ldap/).  Run on the host, after building the image:
+# (tests/ldap/).  Run on the host, with an image that has
+# checkldappassword as /usr/bin/checkldappassword (tests/ci.sh makes
+# one):
 #
-#   podman build -t qmail .
-#   sh tests/checkldappassword.sh qmail
+#   sh tests/checkldappassword.sh IMAGE
 #
 # It makes a test CA and a server certificate for localhost and
 # 127.0.0.1, plus a second, unrelated CA; starts the server; and runs
-# checkldappassword-cases.sh as qmaild in a container sharing the
-# server's network, so the server is at 127.0.0.1.
+# checkldappassword-cases.sh as an unprivileged user (65534) in a
+# container sharing the server's network, so the server is at 127.0.0.1.
 set -e
-image=${1:-qmail}
+image=${1:?usage: tests/checkldappassword.sh IMAGE}
 dir=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
-srv=qmail-ldap-test-$$
+srv=checkldappassword-ldap-$$
 cleanup() {
   podman rm -f "$srv" >/dev/null 2>&1 || true
-  podman rmi -f qmail-ldap-test-server qmail-checkldappassword-test >/dev/null 2>&1 || true
+  podman rmi -f checkldappassword-ldap-server checkldappassword-test >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -39,13 +40,13 @@ cp "$dir/checkldappassword-cases.sh" client/
 cat > client/Containerfile <<END
 FROM $image
 COPY ca.crt other-ca.crt checkldappassword-cases.sh /test/
-RUN cp /var/qmail/bin/checkldappassword /test/checkldappassword-setuid && \\
+RUN cp /usr/bin/checkldappassword /test/checkldappassword-setuid && \\
     chmod 4755 /test/checkldappassword-setuid
 END
 
-podman build -q -t qmail-ldap-test-server server >/dev/null
-podman build -q -t qmail-checkldappassword-test client >/dev/null
-podman run -d --name "$srv" qmail-ldap-test-server >/dev/null
+podman build -q -t checkldappassword-ldap-server server >/dev/null
+podman build -q -t checkldappassword-test client >/dev/null
+podman run -d --name "$srv" checkldappassword-ldap-server >/dev/null
 i=0
 until podman exec "$srv" ldapwhoami -x -H ldap://127.0.0.1:3389 >/dev/null 2>&1 &&
       podman exec "$srv" ldapwhoami -x -H ldap://127.0.0.1 >/dev/null 2>&1; do
@@ -63,5 +64,5 @@ else
   echo "FAIL: the test server should accept an empty password: $who"; exit 1
 fi
 
-podman run --rm --user qmaild:nofiles --network "container:$srv" \
-  qmail-checkldappassword-test sh /test/checkldappassword-cases.sh
+podman run --rm --user 65534:65534 --network "container:$srv" \
+  checkldappassword-test sh /test/checkldappassword-cases.sh

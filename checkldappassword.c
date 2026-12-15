@@ -34,6 +34,7 @@
  * the host name.  OpenLDAP's own ldap.conf files and LDAP* environment
  * variables are ignored, so only the settings above apply.
  *
+ * https://github.com/panopticdotcom/checkldappassword
  * Written for panoptic qmail; dedicated to the public domain under
  * CC0 1.0 (see LICENSE).
  */
