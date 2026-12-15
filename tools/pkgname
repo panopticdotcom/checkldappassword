@@ -1,0 +1,9 @@
+#!/bin/sh
+# tools/pkgname TARGET VERSION: print the file name of TARGET's package
+# of VERSION.  (No "+" in Debian versions: GitHub renames release
+# assets with one.)
+case $1 in
+  el*|fc*)      echo "checkldappassword-$2-1.$1.x86_64.rpm" ;;
+  deb*|ubuntu*) echo "checkldappassword_$2-1.$1_amd64.deb" ;;
+  *) echo "tools/pkgname: unknown target: $1" >&2; exit 2 ;;
+esac

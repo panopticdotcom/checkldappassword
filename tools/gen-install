@@ -1,0 +1,39 @@
+#!/bin/sh
+# tools/gen-install: write INSTALL.md from INSTALL.md.in, for the
+# version in VERSION and the systems in tools/targets.
+# tools/gen-install --check: fail if INSTALL.md isn't what it would
+# write.
+set -e
+cd "$(dirname "$0")/.."
+version=$(cat VERSION)
+url=https://github.com/panopticdotcom/checkldappassword/releases/download/$version
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+grep -v '^#' tools/targets | while read -r name image desc; do
+  [ -n "$name" ] || continue
+  file=$(sh tools/pkgname "$name" "$version")
+  printf -- '- %s: %s\n\n' "$name" "$desc"
+  case $file in
+    *.rpm) printf '      sudo dnf install %s/%s\n\n' "$url" "$file" ;;
+    *.deb) printf '      curl -LO %s/%s\n      sudo apt install ./%s\n\n' "$url" "$file" "$file" ;;
+  esac
+done | sed '$d' > "$tmp/packages"
+
+el9=$(sh tools/pkgname el9 "$version")
+awk -v f="$tmp/packages" '
+  $0 == "@PACKAGES@" { while ((getline l < f) > 0) print l; next }
+  { print }
+' INSTALL.md.in | sed -e "s|@VERSION@|$version|g" -e "s|@EL9_PACKAGE@|$el9|g" > "$tmp/INSTALL.md"
+
+if [ "$1" = --check ]; then
+  if cmp -s "$tmp/INSTALL.md" INSTALL.md; then
+    echo "INSTALL.md is up to date for $version"
+  else
+    echo "INSTALL.md is out of date: run tools/gen-install" >&2
+    diff -u INSTALL.md "$tmp/INSTALL.md" >&2 || true
+    exit 1
+  fi
+else
+  cp "$tmp/INSTALL.md" INSTALL.md
+fi

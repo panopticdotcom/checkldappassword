@@ -1,2 +1,3 @@
 checkldappassword
 tests/unit/names
+dist/

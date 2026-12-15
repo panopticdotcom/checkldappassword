@@ -1,5 +1,5 @@
-# Build checkldappassword and run the LDAP tests on every system in
-# tools/targets, on every pull request and every push to main.
+# Build, install and test checkldappassword's package on every system
+# in tools/targets, on every pull request and every push to main.
 name: ci
 
 on:
@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: INSTALL.md is current
+        run: if [ -f VERSION ]; then sh tools/gen-install --check; fi
       - id: list
         run: echo "list=$(sh tools/image --json)" >> "$GITHUB_OUTPUT"
 
@@ -34,8 +36,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build and test
-        run: sh tests/ci.sh "${{ matrix.target }}"
+      - name: Build, install and test the package
+        env:
+          TARGET: ${{ matrix.target }}
+        run: sh tests/ci.sh "$TARGET"
 
   # The scripts work with podman as well as Docker: check one target
   # with podman.

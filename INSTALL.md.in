@@ -1,0 +1,66 @@
+Installing checkldappassword
+============================
+
+This is for checkldappassword @VERSION@.  Its packages are attached to
+its release:
+
+    https://github.com/panopticdotcom/checkldappassword/releases/tag/@VERSION@
+
+and earlier releases are at
+
+    https://github.com/panopticdotcom/checkldappassword/releases
+
+Each package installs `/usr/bin/checkldappassword`, with README.md,
+CHANGES and the license under `/usr/share/doc/checkldappassword/`.
+Your package manager pulls in OpenLDAP's client library if it isn't
+already installed.  The packages are for x86_64 (amd64).
+
+(INSTALL.md is generated from INSTALL.md.in by tools/gen-install.)
+
+
+Pick your system
+----------------
+
+@PACKAGES@
+
+For any other system, build it from source: see "Building from
+source" in README.md.
+
+Once it's installed, "Settings" and "Using it with qmail-smtpd" in
+README.md say how to set it up.
+
+
+Checking a package before installing it
+---------------------------------------
+
+Installing straight from a URL relies on HTTPS alone.  To check the
+package first, download it with the release's checksums:
+
+    curl -LO https://github.com/panopticdotcom/checkldappassword/releases/download/@VERSION@/@EL9_PACKAGE@
+    curl -LO https://github.com/panopticdotcom/checkldappassword/releases/download/@VERSION@/SHA256SUMS
+    sha256sum --ignore-missing -c SHA256SUMS
+
+and, with the GitHub CLI, check that it was built by this repository's
+release workflow from the tagged source:
+
+    gh attestation verify @EL9_PACKAGE@ -R panopticdotcom/checkldappassword
+
+then install the file you checked:
+
+    sudo dnf install ./@EL9_PACKAGE@
+
+(These use the el9 package; put your system's in its place, and use
+`sudo apt install ./FILE` on Debian and Ubuntu.)  The attestation is
+signed through Sigstore and recorded in its public transparency log;
+it names the workflow, the tag and the commit the package was built
+from.
+
+
+Updating and removing
+---------------------
+
+To update, install a newer release's package the same way.  To remove
+it:
+
+    sudo dnf remove checkldappassword      # el and fc packages
+    sudo apt remove checkldappassword      # deb and ubuntu packages
