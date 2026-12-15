@@ -126,8 +126,12 @@ CA and a server certificate, and some 40 checks covering the right
 and wrong passwords, empty passwords, unusable user names, a user
 whose name has every DN-special character, a space, an @ and a
 non-ASCII letter, TLS required and verified, unreachable servers, bad
-settings, a setuid copy and misuse.  It needs podman and openssl.  CI
-runs it on every system in `tools/targets`.
+settings, a setuid copy and misuse.  It needs openssl and Docker or
+podman: `tools/engine` uses `docker` (which podman's Docker
+compatibility also provides), or `podman` if there is no `docker`
+command; `CONTAINER_ENGINE=podman` or `=docker` chooses.  CI runs it
+on every system in `tools/targets` with Docker, and on one with podman
+too.
 
     make check
 

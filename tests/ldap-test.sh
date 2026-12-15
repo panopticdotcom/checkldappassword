@@ -14,11 +14,12 @@
 set -e
 image=${1:?usage: tests/ldap-test.sh IMAGE}
 dir=$(cd "$(dirname "$0")" && pwd)
+engine=$(sh "$dir/../tools/engine")
 tmp=$(mktemp -d)
 srv=checkldappassword-ldap-$$
 cleanup() {
-  podman rm -f "$srv" >/dev/null 2>&1 || true
-  podman rmi -f checkldappassword-ldap-server checkldappassword-test >/dev/null 2>&1 || true
+  "$engine" rm -f "$srv" >/dev/null 2>&1 || true
+  "$engine" rmi -f checkldappassword-ldap-server checkldappassword-test >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -45,19 +46,19 @@ RUN cp /usr/bin/checkldappassword /test/checkldappassword-setuid && \\
     chmod 4755 /test/checkldappassword-setuid
 END
 
-podman build -q -t checkldappassword-ldap-server server >/dev/null
-podman build -q -t checkldappassword-test client >/dev/null
-podman run -d --name "$srv" checkldappassword-ldap-server >/dev/null
+"$engine" build -q -t checkldappassword-ldap-server server >/dev/null
+"$engine" build -q -t checkldappassword-test client >/dev/null
+"$engine" run -d --name "$srv" checkldappassword-ldap-server >/dev/null
 i=0
-until podman exec "$srv" ldapwhoami -x -H ldap://127.0.0.1:3389 >/dev/null 2>&1 &&
-      podman exec "$srv" ldapwhoami -x -H ldap://127.0.0.1 >/dev/null 2>&1; do
-  i=$((i + 1)); [ $i -lt 30 ] || { echo "FAIL: test LDAP server didn't start"; podman logs "$srv"; exit 1; }
+until "$engine" exec "$srv" ldapwhoami -x -H ldap://127.0.0.1:3389 >/dev/null 2>&1 &&
+      "$engine" exec "$srv" ldapwhoami -x -H ldap://127.0.0.1 >/dev/null 2>&1; do
+  i=$((i + 1)); [ $i -lt 30 ] || { echo "FAIL: test LDAP server didn't start"; "$engine" logs "$srv"; exit 1; }
   sleep 1
 done
 
 # The server really does accept a DN with an empty password (as
 # anonymous): checkldappassword must refuse it itself.
-who=$(podman exec "$srv" ldapwhoami -x -H ldap://127.0.0.1:3389 \
+who=$("$engine" exec "$srv" ldapwhoami -x -H ldap://127.0.0.1:3389 \
   -D uid=tester,ou=People,dc=example,dc=test -w '' 2>&1) || true
 if [ "$who" = anonymous ]; then
   echo "  ok: the test server accepts an empty password as anonymous"
@@ -65,5 +66,5 @@ else
   echo "FAIL: the test server should accept an empty password: $who"; exit 1
 fi
 
-podman run --rm --user 65534:65534 --network "container:$srv" \
+"$engine" run --rm --user 65534:65534 --network "container:$srv" \
   checkldappassword-test sh /test/ldap-cases.sh

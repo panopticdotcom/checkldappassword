@@ -1,5 +1,6 @@
 checkldappassword: changes, newest first
 
+20261215 tests: run with Docker or podman (tools/engine)
 20261215 code: accepts any UTF-8 user name of 1 to 256 bytes, escaping
          it into the DN, instead of only A-Z a-z 0-9 . _ - (from
          panopticdotcom/qmail pull request #16)
