@@ -1,4 +1,4 @@
-# A throwaway OpenLDAP server for tests/checkldappassword.sh: Debian's
+# A throwaway OpenLDAP server for tests/ldap-test.sh: Debian's
 # slapd, with one test user.  Two instances: with TLS on 389
 # (StartTLS) and 636 (ldaps), and without TLS on 3389.  The script
 # copies the test certificates in next to this file before building.

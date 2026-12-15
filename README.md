@@ -118,7 +118,7 @@ Testing
     sh tests/ci.sh el9
 
 builds checkldappassword on one of the systems in `tools/targets`, in
-a container, and runs `tests/checkldappassword.sh` against it: a
+a container, and runs `tests/ldap-test.sh` against it: a
 throwaway OpenLDAP server (Debian's slapd) with a test user, a test
 CA and a server certificate, and some 35 checks covering the right
 and wrong passwords, empty passwords, unusable user names, TLS

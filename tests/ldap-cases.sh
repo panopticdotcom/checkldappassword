@@ -1,6 +1,7 @@
 #!/bin/sh
-# Cases for tests/checkldappassword.sh; runs as an unprivileged user
-# in a container sharing the test LDAP server's network.
+# The checks themselves.  tests/ldap-test.sh copies this into a test
+# container and runs it there, as an unprivileged user, sharing the
+# test LDAP server's network.
 cl=/usr/bin/checkldappassword
 good='correct horse battery staple'
 fail=0

@@ -1,17 +1,18 @@
 #!/bin/sh
 # Test checkldappassword against a throwaway OpenLDAP server
-# (tests/ldap/).  Run on the host, with an image that has
+# (tests/ldap/).  Runs on the host, with an image that has
 # checkldappassword as /usr/bin/checkldappassword (tests/ci.sh makes
 # one):
 #
-#   sh tests/checkldappassword.sh IMAGE
+#   sh tests/ldap-test.sh IMAGE
 #
 # It makes a test CA and a server certificate for localhost and
 # 127.0.0.1, plus a second, unrelated CA; starts the server; and runs
-# checkldappassword-cases.sh as an unprivileged user (65534) in a
-# container sharing the server's network, so the server is at 127.0.0.1.
+# the checks, tests/ldap-cases.sh, as an unprivileged user (65534) in a
+# container built from IMAGE that shares the server's network, so the
+# server is at 127.0.0.1.
 set -e
-image=${1:?usage: tests/checkldappassword.sh IMAGE}
+image=${1:?usage: tests/ldap-test.sh IMAGE}
 dir=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 srv=checkldappassword-ldap-$$
@@ -36,10 +37,10 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=other-ca \
 cp client/ca.crt server/
 chmod 644 server/server.key
 cp "$dir"/ldap/* server/
-cp "$dir/checkldappassword-cases.sh" client/
-cat > client/Containerfile <<END
+cp "$dir/ldap-cases.sh" client/
+cat > client/Dockerfile <<END
 FROM $image
-COPY ca.crt other-ca.crt checkldappassword-cases.sh /test/
+COPY ca.crt other-ca.crt ldap-cases.sh /test/
 RUN cp /usr/bin/checkldappassword /test/checkldappassword-setuid && \\
     chmod 4755 /test/checkldappassword-setuid
 END
@@ -65,4 +66,4 @@ else
 fi
 
 podman run --rm --user 65534:65534 --network "container:$srv" \
-  checkldappassword-test sh /test/checkldappassword-cases.sh
+  checkldappassword-test sh /test/ldap-cases.sh
