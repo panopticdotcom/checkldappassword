@@ -108,7 +108,8 @@ headers (`openldap-devel` on Fedora, RHEL and its rebuilds;
     make install                   # /usr/local/bin/checkldappassword
     make install PREFIX=/usr       # /usr/bin/checkldappassword
 
-`make install` honours `DESTDIR`.
+`make install` honours `DESTDIR`.  The source is
+`src/checkldappassword.c`.
 
 
 Testing

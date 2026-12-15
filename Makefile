@@ -13,8 +13,8 @@ LDLIBS = -lldap -llber
 
 all: checkldappassword
 
-checkldappassword: checkldappassword.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ checkldappassword.c $(LDLIBS)
+checkldappassword: src/checkldappassword.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ src/checkldappassword.c $(LDLIBS)
 
 install: checkldappassword
 	install -d $(DESTDIR)$(BINDIR)
