@@ -7,5 +7,5 @@ COPY tools/deps.sh /tmp/deps.sh
 RUN sh /tmp/deps.sh
 COPY . /src
 WORKDIR /src
-RUN make CFLAGS="-O2 -g -Wall -Wextra -Werror" && \
+RUN make CFLAGS="-O2 -g -Wall -Wextra -Werror" all check && \
     make install PREFIX=/usr && make clean
