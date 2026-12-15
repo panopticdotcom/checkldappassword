@@ -37,13 +37,27 @@ jobs:
       - name: Build and test
         run: sh tests/ci.sh "${{ matrix.target }}"
 
+  # The scripts work with podman as well as Docker: check one target
+  # with podman.
+  podman:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test with podman
+        env:
+          CONTAINER_ENGINE: podman
+        run: sh tests/ci.sh deb13
+
   # One check for the ruleset to require, whatever the targets are.
   ci:
-    needs: test
+    needs: [test, podman]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: All targets passed
         env:
-          RESULT: ${{ needs.test.result }}
-        run: test "$RESULT" = success
+          TEST: ${{ needs.test.result }}
+          PODMAN: ${{ needs.podman.result }}
+        run: test "$TEST" = success && test "$PODMAN" = success
