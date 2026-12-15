@@ -1,5 +1,6 @@
 checkldappassword: changes, newest first
 
+20261215 version: checkldappassword 1.0.0
 20261215 docs: README.md and INSTALL.md published on GitHub Pages
 20261215 packaging: .rpm packages for EL9, EL10 and Fedora 45 and .deb
          packages for Debian 12 and 13 and Ubuntu 24.04 and 26.04,
