@@ -1,5 +1,6 @@
 checkldappassword: changes, newest first
 
+20261215 version: checkldappassword 1.0.1
 20261215 release: publishes only the package each target built; a test
          package (0.0.0~ci for Debian 12) committed by mistake in
          dist/ is removed, after 1.0.0 published it alongside the real
