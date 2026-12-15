@@ -1,0 +1,16 @@
+# Installs a built package into a clean container of its target system,
+# with the system's own package manager, which also pulls in OpenLDAP's
+# client library.  tests/ci.sh passes the target's image as BASE and the
+# package's file name, in the build context, as PKG.
+ARG BASE
+FROM $BASE
+ARG PKG
+COPY $PKG /tmp/
+RUN if command -v dnf >/dev/null 2>&1; then \
+      dnf -y -q install "/tmp/$PKG" && dnf -q clean all; \
+    else \
+      apt-get -q update && \
+      DEBIAN_FRONTEND=noninteractive apt-get -y -q install --no-install-recommends "/tmp/$PKG" && \
+      rm -rf /var/lib/apt/lists/*; \
+    fi && \
+    rm "/tmp/$PKG" && test -x /usr/bin/checkldappassword

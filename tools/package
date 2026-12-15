@@ -1,0 +1,10 @@
+#!/bin/sh
+# tools/package TARGET VERSION: build TARGET's package of VERSION into
+# dist/, in TARGET's container.  Needs docker or podman (see
+# tools/engine).
+set -e
+cd "$(dirname "$0")/.."
+image=$(sh tools/image "$1")
+mkdir -p dist
+"$(sh tools/engine)" run --rm -v "$PWD:/src:ro,Z" -v "$PWD/dist:/out:Z" "$image" \
+  sh /src/packaging/build.sh "$2" "$1"

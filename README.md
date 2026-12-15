@@ -99,6 +99,16 @@ How it guards the password
   on every exit.
 
 
+Installing
+----------
+
+Each release has .rpm packages for AlmaLinux, Rocky Linux, Oracle
+Linux and RHEL 9 and 10 and for Fedora, and .deb packages for Debian 12
+and 13 and Ubuntu 24.04 and 26.04, for x86_64.  INSTALL.md says which
+to pick, how to install it with one command, and how to check it
+first.  On other systems, build it from source.
+
+
 Building from source
 --------------------
 
@@ -119,8 +129,10 @@ Testing
 
     sh tests/ci.sh el9
 
-builds checkldappassword on one of the systems in `tools/targets`, in
-a container, and runs `tests/ldap-test.sh` against it: a
+builds the package for one of the systems in `tools/targets` (with
+`tools/package`, in a container of that system), installs it into a
+clean container of the same system with its own package manager, and
+runs `tests/ldap-test.sh` against the installed program: a
 throwaway OpenLDAP server (Debian's slapd) with a test user, a test
 CA and a server certificate, and some 40 checks covering the right
 and wrong passwords, empty passwords, unusable user names, a user
@@ -131,7 +143,7 @@ podman: `tools/engine` uses `docker` (which podman's Docker
 compatibility also provides), or `podman` if there is no `docker`
 command; `CONTAINER_ENGINE=podman` or `=docker` chooses.  CI runs it
 on every system in `tools/targets` with Docker, and on one with podman
-too.
+too; the release workflow runs it again on the packages it publishes.
 
     make check
 
@@ -177,6 +189,18 @@ Does it work with servers other than OpenLDAP?
 - It should work with any LDAPv3 server that supports simple binds:
   OpenLDAP, 389 Directory Server, Active Directory and others.  The
   tests use OpenLDAP.
+
+
+Releases
+--------
+
+Releases are numbered MAJOR.MINOR.PATCH and tagged with a signed tag,
+which never moves.  A release pull request sets VERSION, regenerates
+INSTALL.md (`tools/gen-install`) and adds the version line to CHANGES;
+pushing the tag then runs `.github/workflows/release.yml`, which
+checks the tag against VERSION and INSTALL.md, builds and tests every
+package, and publishes them with a SHA256SUMS file and signed
+build-provenance attestations.
 
 
 License

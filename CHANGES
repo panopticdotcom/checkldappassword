@@ -1,5 +1,9 @@
 checkldappassword: changes, newest first
 
+20261215 packaging: .rpm packages for EL9, EL10 and Fedora 45 and .deb
+         packages for Debian 12 and 13 and Ubuntu 24.04 and 26.04,
+         each installed and tested in a clean container; INSTALL.md,
+         generated from INSTALL.md.in; a release workflow
 20261215 tests: run with Docker or podman (tools/engine)
 20261215 code: accepts any UTF-8 user name of 1 to 256 bytes, escaping
          it into the DN, instead of only A-Z a-z 0-9 . _ - (from
