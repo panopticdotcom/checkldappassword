@@ -41,19 +41,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Nothing is in dist/ before the build
+        run: test ! -e dist
       - name: Build, install and test
+        id: build
         env:
           TARGET: ${{ matrix.target }}
           TAG: ${{ github.ref_name }}
-        run: sh tests/ci.sh "$TARGET" "$TAG"
+        run: |
+          sh tests/ci.sh "$TARGET" "$TAG"
+          echo "package=$(sh tools/pkgname "$TARGET" "$TAG")" >> "$GITHUB_OUTPUT"
+      # Only the one package this job built and tested.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-${{ matrix.target }}
-          path: dist/
+          path: dist/${{ steps.build.outputs.package }}
           if-no-files-found: error
 
   publish:
-    needs: package
+    needs: [check, package]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -65,6 +71,13 @@ jobs:
           pattern: package-*
           merge-multiple: true
           path: dist
+      - name: One package per target, and nothing else
+        env:
+          TARGETS: ${{ needs.check.outputs.list }}
+        run: |
+          n=$(echo "$TARGETS" | tr ',' '\n' | wc -l)
+          test "$(find dist -type f | wc -l)" -eq "$n"
+          ls dist
       - name: Checksums
         run: |
           cd dist
