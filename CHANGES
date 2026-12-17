@@ -1,5 +1,13 @@
 checkldappassword: changes, newest first
 
+20261217 code: LDAP_URI may list up to 8 servers, separated by
+         spaces, tried in order.  The next is tried only when a server
+         gives no answer (unreachable, no answer within LDAP_TIMEOUT,
+         TLS fails, or down, busy or unavailable), and each such
+         server is logged; a refused password is final and is never
+         tried on another server.  LDAP_TIMEOUT applies to each server
+20261217 tests: several servers, including one that accepts
+         connections but never answers
 20261215 version: checkldappassword 1.0.1
 20261215 release: publishes only the package each target built; a test
          package (0.0.0~ci for Debian 12) committed by mistake in
