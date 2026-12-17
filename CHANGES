@@ -1,5 +1,6 @@
 checkldappassword: changes, newest first
 
+20261217 version: checkldappassword 1.1.0
 20261217 code: LDAP_URI may list up to 8 servers, separated by
          spaces, tried in order.  The next is tried only when a server
          gives no answer (unreachable, no answer within LDAP_TIMEOUT,
