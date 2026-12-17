@@ -30,8 +30,8 @@ accepts it, checkldappassword runs `prog`.  Otherwise it exits:
     1     the password was refused (wrong password, unknown user,
           empty password, unusable user name)
     2     misuse (no prog, or malformed input)
-    111   a temporary failure: the server couldn't be reached, TLS
-          failed, or the settings are wrong
+    111   a temporary failure: no server could be reached or
+          answered, TLS failed, or the settings are wrong
 
 
 Settings
@@ -40,19 +40,50 @@ Settings
 All settings come from the environment:
 
     LDAP_URI              ldaps://host[:port], ldap://host[:port] or
-                          ldapi://socket  (required)
+                          ldapi://socket  (required).  Up to 8,
+                          separated by spaces, are tried in order
+                          (see "Several servers" below)
     LDAP_USER_DN          the user's DN, with %u where the user name
                           goes, e.g. uid=%u,ou=People,dc=example,dc=com
                           (required)
     LDAP_CA_FILE          CA certificates to trust; default: the
                           system's trust store
-    LDAP_TIMEOUT          seconds to wait for the server, 1 to 300;
+    LDAP_TIMEOUT          seconds to wait for each server, 1 to 300;
                           default 10
     LDAP_INSECURE_NO_TLS  1 to use ldap:// without StartTLS, sending
                           the password in clear text
 
 OpenLDAP's own `ldap.conf` files and `LDAP*` variables (such as
 `LDAPTLS_REQCERT`) are ignored, so only the settings above apply.
+
+
+Several servers
+---------------
+
+With a replica, list both, the one to prefer first:
+
+    LDAP_URI=ldap://ldap1.example.com ldap://ldap2.example.com
+
+The servers are tried in the order given, every time.  The next one
+is tried only when a server gives no answer: it can't be reached,
+doesn't answer within `LDAP_TIMEOUT`, TLS fails (including a
+certificate that doesn't verify), or it reports itself down, busy or
+unavailable.  Each such server is logged on stderr.  If none answers,
+the exit status is 111.
+
+An answer ends the check, whichever server gives it.  A refused
+password is refused at once and never tried on another server, so a
+password guess counts once, and a replica that is behind can't accept
+a password the first server has refused.
+
+A server that accepts connections but never answers costs
+`LDAP_TIMEOUT` seconds before the next is tried, so with several
+servers a shorter `LDAP_TIMEOUT`, such as 5, keeps a login from
+waiting long.  One that refuses connections is skipped at once.
+
+Each server's certificate must match the host name or address in its
+own URI.  The whole list is checked before any server is tried, so a
+mistake anywhere in it fails every login, not just some.
 
 
 Using it with qmail-smtpd
@@ -135,8 +166,10 @@ builds the package for one of the systems in `tools/targets` (with
 clean container of the same system with its own package manager, and
 runs `tests/ldap-test.sh` against the installed program: a
 throwaway OpenLDAP server (Debian's slapd) with a test user, a test
-CA and a server certificate, and some 40 checks covering the right
-and wrong passwords, empty passwords, unusable user names, a user
+CA and a server certificate, and some 55 checks covering the right
+and wrong passwords, several servers (one down, one that never
+answers, one whose TLS fails, a refusal that must not be retried),
+empty passwords, unusable user names, a user
 whose name has every DN-special character, a space, an @ and a
 non-ASCII letter, TLS required and verified, unreachable servers, bad
 settings, a setuid copy and misuse.  It needs openssl and Docker or

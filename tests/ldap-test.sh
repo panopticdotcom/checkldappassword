@@ -51,10 +51,15 @@ END
 "$engine" run -d --name "$srv" checkldappassword-ldap-server >/dev/null
 i=0
 until "$engine" exec "$srv" ldapwhoami -x -H ldap://127.0.0.1:3389 >/dev/null 2>&1 &&
+      "$engine" exec "$srv" ldapwhoami -x -H ldap://127.0.0.1:4389 >/dev/null 2>&1 &&
       "$engine" exec "$srv" ldapwhoami -x -H ldap://127.0.0.1 >/dev/null 2>&1; do
   i=$((i + 1)); [ $i -lt 30 ] || { echo "FAIL: test LDAP server didn't start"; "$engine" logs "$srv"; exit 1; }
   sleep 1
 done
+
+# The server on 4389 stops answering: the kernel still accepts
+# connections to it, but slapd never reads them.
+"$engine" exec "$srv" sh -c 'kill -STOP $(cat /run/slapd-hang.pid)'
 
 # The server really does accept a DN with an empty password (as
 # anonymous): checkldappassword must refuse it itself.
